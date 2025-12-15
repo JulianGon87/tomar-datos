@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Búsqueda de Apoderado</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Bienvenido</h1>
+            <p class="subtitle">Por favor, busque su nombre para completar sus datos.</p>
+
+            <div class="search-container">
+                <div class="form-group">
+                    <label for="searchInput">Buscar Apoderado</label>
+                    <input type="text" id="searchInput" placeholder="Escriba su nombre o apellido..." autocomplete="off">
+                </div>
+                <div id="searchResults"></div>
+            </div>
+            
+            <p style="text-align: center; color: #9ca3af; font-size: 0.875rem; margin-top: 2rem;">
+                Si no encuentra su nombre, contacte al administrador.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+        let debounceTimer;
+
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(debounceTimer);
+            const query = e.target.value.trim();
+
+            if (query.length < 2) {
+                searchResults.style.display = 'none';
+                return;
+            }
+
+            debounceTimer = setTimeout(() => {
+                fetchSearchResults(query);
+            }, 300);
+        });
+
+        async function fetchSearchResults(query) {
+            try {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+                const results = await response.json();
+                displayResults(results);
+            } catch (error) {
+                console.error('Error buscando:', error);
+            }
+        }
+
+        function displayResults(results) {
+            searchResults.innerHTML = '';
+            if (results.length === 0) {
+                searchResults.style.display = 'none';
+                return;
+            }
+
+            results.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'search-item';
+                div.textContent = item.nombre;
+                div.onclick = () => selectApoderado(item.id);
+                searchResults.appendChild(div);
+            });
+
+            searchResults.style.display = 'block';
+        }
+
+        function selectApoderado(id) {
+            window.location.href = `form.html?id=${id}`;
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-container')) {
+                searchResults.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

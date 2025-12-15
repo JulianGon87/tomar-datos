@@ -1,0 +1,22 @@
+# Dependencias
+node_modules/
+
+# Archivos de Datos Personales (NO SUBIR)
+data.json
+datos.xlsx
+datos_actualizados.xlsx
+insert.sql
+*.xlsx
+
+# Variables de entorno
+.env
+
+# Scripts de migración (pueden contener datos o credenciales antiguas)
+generate_sql.js
+generate_sql_v2.js
+migrate_to_supabase.js
+analyze_excel.js
+
+# Logs y sistemas
+.DS_Store
+Thumbs.db

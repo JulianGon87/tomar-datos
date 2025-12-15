@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Completar Datos</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <div class="card" id="formCard">
+            <h1>Verificar Datos</h1>
+            <p class="subtitle" id="apoderadoName">Cargando...</p>
+
+            <form id="dataForm">
+                <!-- Información del Alumno -->
+                <div class="section-title">Información del Alumno</div>
+                <div class="form-group">
+                    <label>Nombres Alumno</label>
+                    <input type="text" id="nombres_alumno" name="NOMBRES_ALUMNO" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Apellidos Alumno</label>
+                    <input type="text" id="apellidos_alumno" name="APELLIDOS_ALUMNO" readonly>
+                </div>
+                <div class="form-group">
+                    <label>RUT Alumno <span style="color:red">*</span></label>
+                    <input type="text" id="rut_alumno" name="RUT_ALUMNO" placeholder="Ej: 12.345.678-9">
+                </div>
+
+                <!-- Información del Apoderado -->
+                <div class="section-title" style="margin-top: 2rem;">Información del Apoderado</div>
+                <div class="form-group">
+                    <label>RUT Apoderado <span style="color:red">*</span></label>
+                    <input type="text" id="rut_apoderado" name="RUT_APODERADO" placeholder="Ej: 12.345.678-9">
+                </div>
+                <div class="form-group">
+                    <label>Teléfono Apoderado</label>
+                    <input type="text" id="telefono_apoderado" name="TELEFONO_APODERADO" placeholder="+56 9 ...">
+                </div>
+
+                <button type="submit" class="btn">Guardar y Finalizar</button>
+            </form>
+        </div>
+
+        <!-- Success Message (Hidden by default) -->
+        <div class="card hidden" id="successCard" style="text-align: center;">
+            <div style="font-size: 4rem; color: #10b981; margin-bottom: 1rem;">✓</div>
+            <h1>¡Datos Guardados!</h1>
+            <p class="subtitle">La información ha sido registrada exitosamente.</p>
+            <button class="btn" onclick="window.location.href='index.html'" style="margin-top: 2rem;">Volver al
+                Inicio</button>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const id = urlParams.get('id');
+        const form = document.getElementById('dataForm');
+
+        if (!id) {
+            alert('ID no especificado');
+            window.location.href = 'index.html';
+        }
+
+        // Cargar datos
+        fetch(`/api/apoderado/${id}`)
+            .then(res => {
+                if (!res.ok) throw new Error('Apoderado no encontrado o ya completado');
+                return res.json();
+            })
+            .then(data => {
+                document.getElementById('apoderadoName').textContent = data.NOMBRE_APODERADO;
+
+                // Llenar campos
+                populateField('nombres_alumno', data.NOMBRES_ALUMNO);
+                populateField('apellidos_alumno', data.APELLIDOS_ALUMNO);
+
+                // RUT Alumno: Si existe, llenarlo y bloquearlo. Si no, dejarlo editable.
+                if (data.RUT_ALUMNO) {
+                    populateField('rut_alumno', data.RUT_ALUMNO, true);
+                } else {
+                    // Asegurar que no esté readonly si está vacío
+                    document.getElementById('rut_alumno').removeAttribute('readonly');
+                }
+
+                // Datos Apoderado: Siempre editables si se requiere corregir o llenar
+                populateField('rut_apoderado', data.RUT_APODERADO, false);
+                populateField('telefono_apoderado', data.TELEFONO_APODERADO, false);
+            })
+            .catch(err => {
+                alert(err.message);
+                window.location.href = 'index.html';
+            });
+
+        function populateField(elementId, value, isReadOnly = true) {
+            const el = document.getElementById(elementId);
+            if (value) {
+                el.value = value;
+                if (isReadOnly) el.setAttribute('readonly', true);
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Validation
+            const rutAlumno = document.getElementById('rut_alumno').value;
+            const rutApoderado = document.getElementById('rut_apoderado').value;
+            const telefono = document.getElementById('telefono_apoderado').value; // Opcional o validamos también?
+            // El usuario pidió RUT Alumno y RUT Apoderado obligatorios.
+
+            if (!rutAlumno || !rutApoderado) {
+                alert('Los campos RUT Alumno y RUT Apoderado son OBLIGATORIOS.');
+                return;
+            }
+
+            const formData = {
+                RUT_ALUMNO: rutAlumno,
+                RUT_APODERADO: rutApoderado,
+                TELEFONO_APODERADO: telefono
+            };
+
+            try {
+                const res = await fetch(`/api/apoderado/${id}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+
+                if (res.ok) {
+                    document.getElementById('formCard').classList.add('hidden');
+                    document.getElementById('successCard').classList.remove('hidden');
+                } else {
+                    alert('Error guardando los datos');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Error de conexión');
+            }
+        });
+    </script>
+</body>
+
+</html>
